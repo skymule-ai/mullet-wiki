@@ -12,13 +12,14 @@ A project has no repository until someone takes it. When you take one:
 
 ## Dependencies
 
-The planner and the radio link both need the onboard map, so mapping comes first.
+The planner and the radio link both need the onboard map, so mapping comes first. The two Paddock projects are independent; mission packs carry over to the desktop app unchanged.
 
 ```mermaid
 flowchart TB
     mapping["Onboard mapping"] --> planner["Obstacle-aware planner"]
     mapping --> link["Compressed voxel link"]
     link --> splat["Gaussian splat reconstruction"]
+    packs["Mission packs"] -.->|"packs load in"| desktop["Paddock desktop app"]
 ```
 
 ## Status
@@ -29,6 +30,8 @@ flowchart TB
 | [Obstacle-aware planner](obstacle-aware-planner.md) | a mission framework, like [Ergodic MPPI](../frameworks/ergodic-mppi.md) | onboard mapping | open |
 | [Compressed voxel link](voxel-link.md) | an onboard encoder, a ground decoder, and a Paddock view | onboard mapping | open |
 | [Gaussian splat reconstruction](gaussian-splat-reconstruction.md) | a ground-station pipeline and a Paddock view | recorded flights; the link for its extension | open |
+| [Paddock desktop app](paddock-desktop.md) | Paddock's UI in a Tauri window, with a Rust core in place of the Docker gateway | nothing; a two-day spike first | open |
+| [Mission packs](mission-packs.md) | an open standard, a template and an SDK; Paddock loads builders as plugins | the existing [framework contract](../frameworks/index.md) | open |
 
 ## Brief template
 
