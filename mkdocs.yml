@@ -74,6 +74,8 @@ nav:
       - Obstacle-aware planner: projects/obstacle-aware-planner.md
       - Compressed voxel link: projects/voxel-link.md
       - Gaussian splat reconstruction: projects/gaussian-splat-reconstruction.md
+      - Paddock desktop app: projects/paddock-desktop.md
+      - Mission packs: projects/mission-packs.md
   - Contributing: contributing.md
 
 extra_css:
