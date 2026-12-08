@@ -32,6 +32,7 @@ flowchart TB
 | [Gaussian splat reconstruction](gaussian-splat-reconstruction.md) | a ground-station pipeline and a Paddock view | recorded flights; the link for its extension | open |
 | [Paddock desktop app](paddock-desktop.md) | Paddock's UI in a Tauri window, with a Rust core in place of the Docker gateway | nothing; a two-day spike first | open |
 | [Mission packs](mission-packs.md) | an open standard, a template and an SDK; Paddock loads builders as plugins | the existing [framework contract](../frameworks/index.md) | open |
+| [Duetto: language-driven missions](duetto.md) | a ground-side planner and a goto mission framework, in simulation | mullet-sim | open |
 
 ## Brief template
 
