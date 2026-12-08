@@ -76,6 +76,7 @@ nav:
       - Gaussian splat reconstruction: projects/gaussian-splat-reconstruction.md
       - Paddock desktop app: projects/paddock-desktop.md
       - Mission packs: projects/mission-packs.md
+      - Duetto: projects/duetto.md
   - Contributing: contributing.md
 
 extra_css:
