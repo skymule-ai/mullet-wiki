@@ -3,6 +3,8 @@
 !!! info "Thesis guideline"
     This page is a guide for an MSc thesis, not a specification. It describes where to go, the order that works, and where to look things up. The method, the models and the details are yours to choose. Everything happens in simulation: there is no real flight in this thesis.
 
+A first version runs in simulation: see [how the Duetto demo works](duetto-demo.md).
+
 ## The idea
 
 Duetto, short for Mullet Duetto, is a duet between the Mullet stack and the operator.
