@@ -32,7 +32,8 @@ While a drone flies, the model waits: it sees a picture only after it has asked 
 - **The VLM** understands the request, chooses the tools, and judges what a picture means. It never sends anything to a drone.
 - **The detector**, OWLv2, finds objects in a picture and draws a box around each. The depth image turns the centre of the box into a position in metres, which is what `goto` needs.
 - **The checker** refuses a flight that breaks a safety rule, before the operator is asked and again before the flight.
-- **The operator** approves every flight and can stop all the drones without the model.
+- **The operator** chooses how much to be asked (every flight, a plan once, or only risky moves),
+  approves what is asked and can stop all the drones without the model.
 
 ## Keeping this page current
 
