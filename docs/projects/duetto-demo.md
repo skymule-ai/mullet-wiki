@@ -1,0 +1,39 @@
+---
+hide:
+  - navigation
+  - toc
+---
+
+# How the Duetto demo works
+
+The Duetto demo is the first working version of the [Duetto project](duetto.md). An operator types a request, a vision-language model (VLM) asks for tools, and ordinary code checks each request, asks the operator, and flies simulated drones over a yard. This page answers one question: what happens between the sentence and the flight.
+
+Click a tool to open it, or a block of the loop to read about it. **Play** replays turns taken from the demo's own logs.
+
+<iframe src="../../assets/duetto-schema.html" title="Interactive diagram of the Duetto demo" style="width: 100%; height: 85vh; border: 1px solid var(--md-default-fg-color--lighter)"></iframe>
+
+[Open the diagram on its own page](../assets/duetto-schema.html){ target=_blank }
+
+## How it decides
+
+The project brief describes a planner that writes a whole plan, which is then confirmed and executed. The demo works differently. The model chooses one step, reads what came of it, and chooses the next. This pattern is called ReAct, from "reason" and "act".
+
+| | A plan up front | The demo |
+| --- | --- | --- |
+| Calls to the model | One | One per step, 8 at most in a turn |
+| When something goes wrong | The plan goes on as if it had not | The model reads the error and can correct itself |
+| Approval | Once, for the whole plan | Once for the flights of each step |
+| Works well when | The scene is known | The scene is discovered on the way |
+
+While a drone flies, the model waits: it sees a picture only after it has asked for `look`. Long jobs therefore belong inside a tool. The planned `survey_area` tool will compute a whole sweep of the yard in code, and the model will only decide to ask for it.
+
+## Who does what
+
+- **The VLM** understands the request, chooses the tools, and judges what a picture means. It never sends anything to a drone.
+- **The detector**, OWLv2, finds objects in a picture and draws a box around each. The depth image turns the centre of the box into a position in metres, which is what `goto` needs.
+- **The checker** refuses a flight that breaks a safety rule, before the operator is asked and again before the flight.
+- **The operator** approves every flight and can stop all the drones without the model.
+
+## Keeping this page current
+
+The diagram is one file, `docs/assets/duetto-schema.html`, and this wiki holds the only copy. The tools are in the `TOOLS` list, the planned ones in `PLANNED`, the texts of the blocks in `INFO`, and the replayed turns in `TURNS`. A pull request in mullet-duetto that changes a tool, the loop, or a value shown in the diagram comes with one here, which also updates the commit named at the top of the diagram.

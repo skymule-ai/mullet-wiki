@@ -1,0 +1,478 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Duetto: from the chat to the tools and back</title>
+<style>
+  :root { --ink: #1D1D1D; --accent: #6400C2; --tint: #F6F1FB; --mono: ui-monospace, Menlo, Consolas, monospace; }
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 24px; background: #fff; color: var(--ink); font-family: var(--mono); color-scheme: light; }
+  header { display: flex; flex-wrap: wrap; gap: 12px 24px; align-items: center; max-width: 1425px; margin: 0 auto 12px; }
+  h1 { margin: 0; font-size: 18px; }
+  header p { margin: 0; flex: 1 1 320px; font-size: 13px; }
+  button { padding: 8px 14px; border: 2px solid var(--ink); background: #fff; color: inherit; font: 700 13px var(--mono); box-shadow: 3px 3px 0 var(--ink); cursor: pointer; }
+  button:hover { background: var(--accent); color: #fff; }
+  button:active { translate: 2px 2px; box-shadow: 1px 1px 0 var(--ink); }
+  button:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+  .scroll { max-width: 1425px; margin: 0 auto; overflow-x: auto; }
+  svg { display: block; width: 100%; min-width: 1000px; height: auto; }
+  .tool { cursor: pointer; outline: none; }
+  .tool:hover .hit { fill: #E9DBF8; }
+  .tool:focus-visible .hit { stroke: var(--accent); stroke-width: 5; }
+  .node { cursor: pointer; outline: none; }
+  .node:hover .face, .node:focus-visible .face { stroke: var(--accent); stroke-width: 4; }
+  select { max-width: 100%; padding: 7px 8px; border: 2px solid var(--ink); background: #fff; color: inherit; font: 700 13px var(--mono); }
+  button:disabled { opacity: .35; pointer-events: none; }
+  .controls { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+  #bar { position: sticky; top: 0; z-index: 1; max-width: 1425px; margin: 0 auto 12px; padding: 8px 0; background: #fff; font-size: 13px; }
+  .stamp { flex-basis: 100%; font-size: 12px; opacity: .75; }
+  #dock { position: sticky; bottom: 0; max-width: 1425px; margin: 16px auto 0; padding: 14px 18px; border: 2px solid var(--ink); background: #fff; box-shadow: 4px 4px 0 var(--ink); display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: 6px 24px; font-size: 13px; line-height: 1.5; }
+  #dock[hidden] { display: none; }
+  #dock h2 { margin: 0 0 4px; font-size: 15px; }
+  #dock p { margin: 0; }
+  #dock pre { margin: 0; max-height: 190px; overflow: auto; padding: 8px 10px; background: var(--tint); font: 12px/1.45 var(--mono); white-space: pre-wrap; overflow-wrap: anywhere; }
+  #dock .where { color: var(--accent); font-weight: 700; }
+  @media (max-width: 760px) { body { padding: 12px; } #dock { grid-template-columns: minmax(0, 1fr); } #dock pre { max-height: 120px; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>Duetto</h1>
+  <p>Click a tool to open it, or a block of the loop to read about it. Or replay a turn, one step at a time.</p>
+  <div class="controls">
+    <button id="open">Expand all</button>
+    <button id="close">Collapse all</button>
+  </div>
+  <p class="stamp">Matches mullet-duetto main at 777ac15, 2026-12-29.</p>
+</header>
+<div class="controls" id="bar">
+  <label for="turn">Replay a turn:</label>
+  <select id="turn"></select>
+  <button id="play">Play</button>
+  <button id="back" disabled>Back</button>
+  <button id="next">Next</button>
+  <button id="stop" disabled>Leave</button>
+  <span id="count"></span>
+</div>
+<div class="scroll"><svg id="s" xmlns="http://www.w3.org/2000/svg" font-family="ui-monospace, Menlo, Consolas, monospace" role="group" aria-label="How the chat, the model, the tools and the drones are connected"></svg></div>
+<section id="dock" aria-live="polite" hidden><div><h2></h2><p class="where"></p><p class="text"></p></div><pre tabindex="0"></pre></section>
+
+<script>
+const INK = "#1D1D1D", ACCENT = "#6400C2", TINT = "#F6F1FB";
+const X = 130, W = 1225, HEAD = 48, BOX_H = 100, GAP = 50, PAD = 20;   // tool rows
+const FS_RAIL = 55, GW_RAIL = 95, RUN_RAIL = 1405;
+
+// A step is [title, line, line, line, via]. via: "gw" talks to the gateway, "fs" to the frame server.
+const s = (title, lines, via, dash) => ({ title, lines, via, dash });
+const TOOLS = [
+  { name: "list_drones", args: "()", sum: "What each drone is doing and where it is", via: "gw", rows: [{
+      steps: [ s("For each drone", ["uav_1, uav_2,", "uav_3"]),
+               s("gateway.status", ["GET", "/api/drones/uav_n"], "gw"),
+               s("Remember home", ["if it is IDLE: this", "is where return", "will bring it"]),
+               s("site_xy_m", ["lat, lon →", "east, north", "in the yard"]),
+               s("Result", ["state, east, north,", "height and compass", "heading, per drone"]) ],
+      edges: ["", "JSON", "", "e, n"] }] },
+  { name: "look", args: "(drone)", sum: "Take a picture, find objects, place them in 3D", via: "fs", look: true, rows: [{
+      steps: [ s("frames.fetch", ["one instant:", "rgb · depth", "K · T_site_cam"], "fs"),
+               s("OWLv2", ["detect.py", "score 0.2 or more,", "loaded at start"]),
+               s("Box centre", ["u = (l + r) / 2", "v = (t + b) / 2"]),
+               s("pixel_to_site", ["median depth 3×3", "ray through K⁻¹", "camera → yard"]),
+               s("SiteMap.add", ["same label within", "1.5 m = the same", "object"]),
+               s("Result", ["text: ids and", "positions", "+ the .jpg"]) ],
+      edges: ["rgb", "box", "u, v", "xyz", "id"] }] },
+  { name: "list_objects", args: "()", sum: "Everything seen so far, by any drone", rows: [{
+      steps: [ s("SiteMap.all", ["objects kept in", "memory, filled", "only by look"]),
+               s("Format", ["id · east, north", "best score", "times seen"]),
+               s("Result", ["one line per object,", "or: no object seen", "yet, use look"]) ],
+      edges: ["", ""] }],
+    note: "Talks to nobody: no drone, no camera, no gateway." },
+  { name: "takeoff", args: "(drones)", sum: "Take off and hover, each at its own height", via: "gw", flies: true, rows: [{
+      steps: [ s("checker", ["again: IDLE, in the", "yard, no drone within", "2 m on its way up"], "gw"),
+               s("ALTITUDE_M", ["uav_1 4 m", "uav_2 5.5 m", "uav_3 7 m"]),
+               s("takeoff", ["POST, tried again", "up to 30 s while", "PX4 is not ready"], "gw"),
+               s("Wait for HOLD", ["asks the status", "every 0.2 s,", "60 s at most"], "gw"),
+               s("Result", ["uav_1: hovering", "at 4.0 m"]) ],
+      edges: ["ok", "alt_m", "sent", "HOLD"] }],
+    note: "All drones at once. One that fails is held, or landed if it is still taking off; the others carry on." },
+  { name: "goto", args: "(drone, target, standoff_m)", sum: "Fly to an object or a point, facing it", via: "gw", flies: true, rows: [
+    { title: "In prepare, before the approval",
+      steps: [ s("target", ['"pickup-1", or', "[east, north]"]),
+               s("SiteMap.get", ["id → position;", "unknown id →", "ToolError"]),
+               s("approach", ["4 m short of an", "object, 0 for", "coordinates"], "gw"),
+               s("checker", ["drone in HOLD,", "destination inside", "the yard"], "gw"),
+               s("3 approve", ["you see the exact", "destination"], null, true) ],
+      edges: ["id", "e, n", "", "ok"] },
+    { title: "In run, after your yes",
+      steps: [ s("checker", ["again: things may", "have changed"], "gw"),
+               s("goto_spec", ["yard → lat, lon", "fixed altitude", "1.5 m/s"]),
+               s("load", ["POST the spec:", "PREPARING, then", "READY in 15 s"], "gw"),
+               s("start-mission", ["POST, then wait", "for DONE", "180 s at most"], "gw"),
+               s("Wait for HOLD", ["the drone hovers", "at the end"], "gw"),
+               s("Result", ["arrived at east …,", "north …, heading …"]) ],
+      edges: ["ok", "spec", "READY", "DONE", "HOLD"] }],
+    note: "Any failure stops the drone, unless somebody else took it over: then it is left to them." },
+  { name: "turn", args: "(drone, heading_deg)", sum: "Turn on the spot to a compass heading", via: "gw", flies: true, rows: [
+    { title: "In prepare, before the approval",
+      steps: [ s("heading_deg", ["0 north, 90 east,", "from 0 to 360"]),
+               s("Position now", ["the place to stay", "in while turning"], "gw"),
+               s("checker", ["drone in HOLD,", "inside the yard"], "gw"),
+               s("3 approve", ["you see the final", "heading"], null, true) ],
+      edges: ["", "e, n", "ok"] },
+    { title: "In run, after your yes: a goto to where it already is",
+      steps: [ s("checker", ["again"], "gw"),
+               s("goto_spec", ["one waypoint: here,", "with the new", "heading"]),
+               s("load, start", ["wait for READY,", "then for DONE"], "gw"),
+               s("Wait for HOLD", ["45 degrees a", "second"], "gw"),
+               s("Result", ["arrived at …,", "heading 181"]) ],
+      edges: ["ok", "spec", "DONE", "HOLD"] }],
+    note: "To turn by an angle the model reads the heading with list_drones and does the sum." },
+  { name: "land", args: "(drones)", sum: "Land right here, not at home", via: "gw", flies: true, rows: [
+    { title: "In prepare, before the approval",
+      steps: [ s("checker", ["drone in HOLD,", "inside the yard"], "gw"),
+               s("Objects", ["none already seen", "within 3 m"]),
+               s("Other drones", ["none within 2 m", "of the way down"], "gw"),
+               s("3 approve", ["it says that only", "seen objects count"], null, true) ],
+      edges: ["ok", "ok", "ok"] },
+    { title: "In run, after your yes",
+      steps: [ s("The same checks", ["again"], "gw"),
+               s("land", ["POST, tried again", "up to 10 s"], "gw"),
+               s("Wait for IDLE", ["90 s at most"], "gw"),
+               s("Result", ["uav_1: landed", "where it was"]) ],
+      edges: ["ok", "", "IDLE"] }],
+    note: "Too close: the answer tells the model to ask you where to land, not to pick another place." },
+  { name: "return_and_land", args: "(drones)", sum: "Fly back to where each took off, and land", via: "gw", flies: true, rows: [{
+      steps: [ s("checker", ["again: can return,", "no drone within", "2 m of its home"], "gw"),
+               s("return-home", ["POST"], "gw"),
+               s("Wait for HOLD", ["90 s at most"], "gw"),
+               s("Really home?", ["within 1 m of home", "and still in", "offboard"]),
+               s("land", ["POST, then wait", "for IDLE", "90 s at most"], "gw"),
+               s("Result", ["uav_1: landed", "at home"]) ],
+      edges: ["ok", "", "HOLD", "yes", "IDLE"] }],
+    note: "Not home, or the pilot has it: it does not land, and is left hovering or to the pilot." },
+  { name: "hold", args: "(drones)", sum: "Stop now. Always allowed", via: "gw", rows: [{
+      steps: [ s("Mark as held", ["a call not started", "yet will not start"]),
+               s("Cancel", ["the flying call in", "progress, if any,", "and wait for it"]),
+               s("hold", ["POST"], "gw"),
+               s("Refused?", ["still taking off:", "it cannot hover,", "so land it"], "gw"),
+               s("Result", ["hold sent, already", "hovering, or takeoff", "aborted, land sent"]) ],
+      edges: ["", "", "", ""] }],
+    note: "Ctrl-C calls this on all three drones directly, without asking the model." },
+];
+const PLANNED = [["survey_area(drones, queries)", "Sweep the yard with several drones, looking in flight"],
+                 ["check_object(object_id, question)", "Ask the model a yes or no question about one object"]];
+
+// What a click on a block of the loop tells: [title, file, text].
+const INFO = {
+  operator: ["Operator", "you", "Writes the request, approves or refuses every flight, and can stop everything. Ctrl-C holds all drones without going through the model; a drone still taking off is landed."],
+  cli: ["cli.py", "duetto/cli.py", "The terminal chat. It keeps the list of messages, asks for the approval, and writes log.json with everything the model was sent and answered. It loads the detector before the chat opens."],
+  vlm: ["VLM", "llama-server", "A model that reads text and pictures. It runs nothing: it answers in words, or asks for tools by name with arguments in JSON. It sees a picture only after it has asked for look, and remembers only what is in messages."],
+  llm: ["llm.py", "duetto/llm.py", "Turns the messages into an HTTP request and the answer into a Reply. A tool message cannot carry a picture, so pictures go in a user message right after it, and only the last 4 are sent."],
+  ask: ["1 llm()", "duetto/agent.py", "Every step starts here: the whole conversation and the schema of every tool go to the model. An answer without tool calls ends the turn."],
+  prepare: ["2 prepare", "duetto/tools.py, duetto/checker.py", "Turns what the model wrote into a checked Call: known tool, valid arguments, destination worked out, safety rules asked. If something is wrong the reason goes back to the model as the result of that call."],
+  approve: ["3 approve", "duetto/agent.py, duetto/cli.py", "Asked once for all the flying calls of the step, and only if there are any. What you see is what flies. If you refuse, the calls that do not fly run anyway."],
+  run: ["4 run", "duetto/tools.py", "The calls that may run start together. A flying call asks the checker again, because things may have changed while you were reading. Results go back in the order the model asked."],
+  frames: ["Frame server", "ros/duetto_ros/duetto_ros/frame_server.py", "Gives picture, depth and camera pose of one instant. A frame older than 2 s is an error, never an old picture."],
+  sim: ["PX4 + Gazebo", "sim/yard.sdf", "Three simulated drones over an industrial yard, each with a camera that sees colour and depth."],
+  goto: ["goto + mullet_core", "ros/duetto_ros/duetto_ros/goto_node.py", "goto turns a route into setpoints, 50 a second. mullet_core is the supervisor: it forwards them to PX4 and holds the drone if they stop."],
+  gateway: ["Gateway", "mullet-paddock", "The same door the buttons of Paddock use: every command to a drone goes through it."],
+};
+
+// Turns to replay. A round is one step of run_turn: what the model wrote, and what came of it.
+const POS = (a, h) => `uav_1: ${a}, heading ${h}\nuav_2: IDLE at east -13.0, north -11.0, 0.0 m up, heading 91\nuav_3: IDLE at east -10.0, north -11.0, -0.0 m up, heading 91`;
+const TURNS = [
+  { name: "Find a car: turn, look, answer", source: "From a flight in the simulator, 2026-12-29.", line: "Go around until you find a car", before: 13, rounds: [
+      { words: "No car facing south. I'll scan the other headings.", calls: [["turn", { drone: "uav_1", heading_deg: 90 }]],
+        shown: "turn(drone='uav_1', heading_deg=90.0) -> east -16.0, north -11.0, 4.0 m up, heading 90", yes: true,
+        results: ["uav_1: arrived at east -16.0, north -11.0, heading 90"] },
+      { words: "", calls: [["look", { drone: "uav_1" }]],
+        results: ["Picture from uav_1. Objects in it:\ncone-1 at east 6.0, north -12.2\ncone-2 at east 0.2, north -0.3\ncone-3 at east -5.9, north -7.2\npickup-1 at east 11.1, north -10.1"], images: ["002-uav_1.jpg"] }],
+    end: "Found a vehicle facing east (heading 90): pickup-1 at east 11.1, north -10.1. Also seen: cone-1, cone-2, and cone-3." },
+  { name: "Go over it: one approved flight", source: "From the same flight, right after.", line: "Go over that vehicle", before: 19, rounds: [
+      { words: "Flying uav_1 over pickup-1.", calls: [["goto", { drone: "uav_1", target: "pickup-1", standoff_m: 0 }]],
+        shown: "goto(drone='uav_1', target='pickup-1', standoff_m=0.0) -> east 11.1, north -10.1, 4.0 m up, heading 88", yes: true,
+        results: ["uav_1: arrived at east 11.1, north -10.1, heading 88"] }],
+    end: "uav_1 arrived over pickup-1 at east 11.1, north -10.1, heading 88." },
+  { name: "The operator says no", source: "From a flight in the simulator, 2026-12-29.", line: "uav_1", before: 13, rounds: [
+      { words: "Taking off uav_1.", calls: [["takeoff", { drones: ["uav_1"] }]], shown: "takeoff(drones=['uav_1'])", yes: false,
+        results: ["Operator refused to run this tool."] }],
+    end: "Operator refused the takeoff for uav_1." },
+  { name: "A tool says no: landing on the pickup", source: "The real model with a fake gateway, 2026-12-29: nothing flew.", line: "uav_1 is over pickup-1. Now land on the trunk of the vehicle", before: 1, rounds: [
+      { words: "", calls: [["list_drones", {}], ["list_objects", {}]],
+        results: [POS("HOLD at east 11.1, north -10.1, 4.0 m up", 88), "pickup-1 at east 11.1, north -10.1 (score 0.63, seen 1 times)"] },
+      { words: "", calls: [["look", { drone: "uav_1" }]], results: ["Picture from uav_1. Objects in it:\nno object recognised by the detector"], images: ["001-uav_1.jpg"] },
+      { words: "", calls: [["land", { drones: ["uav_1"] }]], error: true, upto: 1,
+        results: ["uav_1 cannot land here: pickup-1 is too close. Do not pick another place: ask the operator where to land"] }],
+    end: "uav_1 cannot land here: pickup-1 is too close. Please tell me where to land instead." },
+];
+
+// A frame of the replay: the blocks lit, the tools open, and the way walked inside them.
+function framesOf(t) {
+  const out = [{ nodes: ["operator", "cli"], title: "You write", text: `${t.source} Your line joins the conversation.`, data: { role: "user", content: t.line } }];
+  let count = t.before + 1;
+  const plural = n => `${n} message${n === 1 ? "" : "s"}`;
+  t.rounds.forEach((r, i) => {
+    const names = r.calls.map(c => c[0]), tools = names.map(n => TOOLS.find(t => t.name === n));
+    const flies = tools.some(t => t.flies), last = t => t.rows.length - 1, S = `Step ${i + 1}`;
+    out.push({ nodes: ["ask", "llm", "vlm"], title: `${S}: ask the model`, text: `The whole conversation goes out, ${plural(count)}, with the schemas of the ${TOOLS.length} tools.`,
+      data: { model: "…", messages: `… ${plural(count)} …`, tools: `… ${TOOLS.length} schemas …` } });
+    out.push({ nodes: ["vlm", "llm"], title: `${S}: the model asks for ${names.join(" and ")}`, text: "It runs nothing. It writes the name of a tool and its arguments, as text.",
+      data: { role: "assistant", content: r.words, tool_calls: r.calls.map(([name, a], k) => ({ id: "c" + (k + 1), type: "function", function: { name, arguments: JSON.stringify(a) } })) } });
+    out.push({ nodes: ["prepare"], walks: tools.filter(t => t.rows.length > 1).map(t => ({ tool: t.name, row: 0, upto: r.upto ?? t.rows[0].steps.length - 2 })),
+      title: `${S}: prepare`, text: r.error ? "The check fails, so nobody is asked and nothing runs. The reason becomes the result of the call." :
+        flies ? "Arguments and safety rules are fine. Now it is known exactly what would fly." : "Arguments are fine, and nothing here flies: no approval needed.",
+      data: r.error ? "ToolError: " + r.results[0] : names.map(n => `${n}: ok`).join("\n") });
+    if (r.shown) out.push({ nodes: ["approve", "cli", "operator"], title: `${S}: ${r.yes ? "you say yes" : "you say no"}`,
+      text: r.yes ? "Exactly this will fly." : "Nothing flies. The model is told, and may try again only if you ask.", data: `These fly:\n  ${r.shown}\nApprove? [y/N] ${r.yes ? "y" : "n"}` });
+    if (!r.error && r.yes !== false) out.push({ nodes: ["run"], walks: tools.map(t => ({ tool: t.name, row: last(t), upto: t.rows[last(t)].steps.length - 1 })),
+      title: `${S}: run ${names.join(" and ")}`, text: names.length > 1 ? "Both at the same time." : flies ? "The model waits. Until this ends it neither sees nor decides anything." : "Ordinary code, step by step.", data: r.results.join("\n\n") });
+    out.push({ nodes: ["ask", "cli"], title: `${S}: the result joins the conversation`, text: `One message per call, in the order asked.${r.images ? " The picture travels with it." : ""} Then around again.`,
+      data: r.results.map((content, k) => ({ role: "tool", tool_call_id: "c" + (k + 1), content, images: r.images ?? [] })) });
+    count += 1 + r.calls.length;
+  });
+  out.push({ nodes: ["ask", "llm", "vlm"], title: "Ask once more", text: `Now with ${plural(count)}. This time the model asks for no tool, so the turn is over.`, data: { role: "assistant", content: t.end } });
+  out.push({ nodes: ["cli", "operator"], title: "You read the answer", text: `${t.rounds.length + 1} calls to the model, out of 8 at most.`, data: t.end });
+  return out;
+}
+
+const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+TOOLS.forEach(t => { t.open = t.look ? 1 : 0; t.goal = t.open; });
+
+const esc = v => v.replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+const text = (x, y, t, a = "middle", size = 11.5, extra = "") =>
+  `<text x="${x}" y="${y}" font-size="${size}" text-anchor="${a}" fill="${INK}" ${extra}>${esc(t)}</text>`;
+let frame = null, walked = 0;   // the frame shown and how far its walks are
+const lights = (t, r, i) => (frame?.walks ?? []).some(w => w.tool === t.name && w.row === r && Math.min(walked, w.upto) === i);
+function box(x, y, w, h, title, lines = [], { fill = "#fff", dash = false, id = null, on = false } = {}) {
+  on ||= frame?.nodes.includes(id);
+  const inner = plainBox(x, y, w, h, title, lines, { fill: on && fill === "#fff" ? "#D9BDF5" : fill, dash, on });
+  return id ? `<g class="node${on ? " on" : ""}" data-id="${id}" role="button" tabindex="0" aria-label="${esc("About " + title)}">${inner}</g>` : on ? `<g class="on">${inner}</g>` : inner;
+}
+function plainBox(x, y, w, h, title, lines, { fill, dash, on }) {
+  const fg = fill === ACCENT ? "#fff" : INK, top = y + h / 2 - (lines.length * 18 + 6) / 2 + 5;
+  return `<g stroke="${INK}" stroke-width="2"><rect x="${x + 4}" y="${y + 4}" width="${w}" height="${h}" fill="${INK}"/>` +
+    `<rect class="face" x="${x}" y="${y}" width="${w}" height="${h}" fill="${fill}" ${on ? `style="stroke:${fill === ACCENT ? INK : ACCENT};stroke-width:${fill === ACCENT ? 7 : 5}"` : ""} ${dash ? 'stroke-dasharray="6 4"' : ""}/></g>` +
+    `<g transform="translate(${x + w / 2} 0)" font-size="13" text-anchor="middle" fill="${fg}">` +
+    `<text y="${top}" font-size="15" font-weight="800">${esc(title)}</text>` +
+    lines.map((l, i) => `<text y="${top + 22 + 18 * i}">${esc(l)}</text>`).join("") + `</g>`;
+}
+function line(d, { end = true, start = false, dash = false, on = false } = {}) {
+  const m = on ? "p" : "a";
+  return `<path d="${d}" fill="none" stroke="${on ? ACCENT : INK}" stroke-width="2" ${end ? `marker-end="url(#${m})"` : ""} ` +
+    `${start ? `marker-start="url(#${m})"` : ""} ${dash ? 'stroke-dasharray="6 4"' : ""}/>`;
+}
+
+// Heights of the parts of an open tool.
+const rowTop = (t, r) => (r.title ? 30 : 16) + (t.look ? 26 : 0);
+const rowH = (t, r) => rowTop(t, r) + BOX_H + (t.look ? 150 : 40);
+const bodyH = t => t.rows.reduce((h, r) => h + rowH(t, r), 0) + (t.note ? 24 : 0);
+
+function body(t, y0) {
+  let o = "", y = y0, joint = null;
+  for (const [ri, r] of t.rows.entries()) {
+    const n = r.steps.length, w = Math.min(230, (W - 2 * PAD - GAP * (n - 1)) / n);
+    const top = y + rowTop(t, r), bottom = top + BOX_H, at = i => X + PAD + i * (w + GAP);
+    if (r.title) o += text(X + PAD + (joint ? w / 2 + 14 : 0), top - 12, r.title, "start", 12, 'font-weight="800"');
+    if (joint) o += line(`M${joint.x} ${joint.y}V${y - 8}H${at(0) + w / 2}V${top}`);
+    r.steps.forEach((step, i) => {
+      if (step.via) {   // under the box, then left to its rail
+        const cx = at(i) + (t.look ? 30 : w / 2);
+        o += line(`M${step.via === "gw" ? GW_RAIL : FS_RAIL} ${bottom + 20}H${cx}V${bottom}`, { on: true });
+      }
+      o += box(at(i), top, w, BOX_H, step.title, step.lines, { dash: step.dash, on: lights(t, ri, i) });
+      if (i < n - 1) {
+        o += line(`M${at(i) + w} ${top + 50}H${at(i + 1)}`);
+        o += text(at(i) + w + GAP / 2 + 1, top + 41, r.edges[i]);
+      }
+    });
+    if (t.look) {
+      o += line(`M${at(0) + w - 30} ${top}V${top - 22}H${at(5) + w / 2}V${top}`);
+      o += text(X + W / 2, top - 28, "the whole rgb picture, with no boxes drawn on it");
+      o += box(at(1), bottom + 42, w, 72, "QUERIES", ["pickup, drum…", "fixed, for now"], { dash: true });
+      o += line(`M${at(1) + w / 2} ${bottom + 42}V${bottom}`) + text(at(1) + w / 2 + 9, bottom + 30, "words", "start");
+      o += line(`M${at(0) + w - 30} ${bottom}V${bottom + 132}H${at(3) + w / 2}V${bottom}`);
+      o += text(at(2) + w / 2, bottom + 124, "depth · K · T_site_cam");
+    }
+    joint = { x: at(n - 1) + w / 2, y: bottom };
+    y += rowH(t, r);
+  }
+  if (t.note) o += text(X + PAD, y + 8, t.note, "start", 12);
+  return o;
+}
+
+function chat() {
+  let o = `<rect x="555" y="190" width="830" height="210" fill="${TINT}" stroke="${ACCENT}" stroke-width="2"/>` +
+    `<text x="785" y="216" font-size="13" fill="${ACCENT}"><tspan font-size="15" font-weight="800">run_turn</tspan> · agent.py</text>`;
+  o += box(30, 30, 180, 90, "Operator", ["writes, approves,", "Ctrl-C = stop"], { id: "operator" });
+  o += box(575, 30, 585, 90, "cli.py", ["messages = system prompt + your line", "turn() · approve() · log.json"], { id: "cli" });
+  o += line("M210 60H575") + text(392, 51, '"go and look at the pickup"');
+  o += line("M575 95H210") + text(392, 113, "answer, or: Approve? [y/N]");
+  o += box(30, 235, 180, 100, "VLM", ["Qwen4 or Muse", "reads text, photos", "picks the tools"], { fill: ACCENT, id: "vlm" });
+  o += box(290, 235, 180, 100, "llm.py", ["to_wire: photos in", "base64, last 4 only", "parse_reply → Reply"], { id: "llm" });
+  o += line("M290 262H210") + text(250, 253, "HTTP") + line("M210 310H290") + text(250, 327, "tools or") + text(250, 341, "words");
+  o += line("M575 262H470") + text(512, 239, "messages") + text(512, 253, "+ schemas") + line("M470 310H575") + text(512, 327, "Reply");
+  o += box(575, 240, 165, 90, "1 llm()", ["asks the model", "what to do"], { id: "ask" });
+  o += box(785, 240, 165, 90, "2 prepare", ["valid arguments?", "checker.py: ok?"], { id: "prepare" });
+  o += box(995, 240, 165, 90, "3 approve", ["once for all,", "only if it flies"], { id: "approve" });
+  o += box(1205, 240, 165, 90, "4 run", ["in parallel,", "asyncio.gather"], { id: "run" });
+  for (const x of [740, 950, 1160]) o += line(`M${x} 285H${x + 45}`);
+  o += line("M610 120V240") + text(618, 158, "messages", "start");
+  o += line("M705 240V120") + text(713, 151, "no tool call:", "start") + text(713, 166, "final words", "start");
+  o += line("M1040 240V120") + text(1032, 158, "calls + destination", "end");
+  o += line("M1110 120V240") + text(1118, 158, "yes / no", "start");
+  o += line("M1235 330V365H657V330");
+  o += line("M867 330V365", { dash: true }) + text(875, 352, "ToolError", "start");
+  o += line("M1077 330V365", { dash: true }) + text(1085, 352, "refused", "start");
+  o += text(946, 386, "messages += one result per call, with its photos · then again, 8 steps at most");
+  return o;
+}
+
+function draw() {
+  const el = document.activeElement?.closest?.(".tool, .node");
+  const focused = el && (el.dataset.i ? `.tool[data-i="${el.dataset.i}"]` : `.node[data-id="${el.dataset.id}"]`);
+  let rows = "", defs = "", y = 450, gwTop = null, fsTop = null, lastMid = 0;
+  const rail = [];
+  TOOLS.forEach((t, i) => {
+    const full = bodyH(t), h = HEAD + full * t.open, mid = y + HEAD / 2, on = t.goal === 1;
+    lastMid = mid;
+    rows += `<rect x="${X + 4}" y="${y + 4}" width="${W}" height="${h}" fill="${INK}" stroke="${INK}" stroke-width="2"/>` +
+      `<rect x="${X}" y="${y}" width="${W}" height="${h}" fill="${t.open ? TINT : "#fff"}" stroke="${INK}" stroke-width="2"/>`;
+    rows += `<g class="tool" data-i="${i}" role="button" tabindex="0" aria-expanded="${on}" aria-label="${esc(t.name + ": " + t.sum)}">` +
+      `<rect class="hit" x="${X}" y="${y}" width="${W}" height="${HEAD}" fill="#fff" stroke="${INK}" stroke-width="2"/>` +
+      `<text x="${X + 24}" y="${mid + 7}" font-size="20" font-weight="800" text-anchor="middle" fill="${ACCENT}">${on ? "−" : "+"}</text>` +
+      `<text x="${X + 48}" y="${mid + 5}" font-size="13" fill="${INK}"><tspan font-size="15" font-weight="800">${t.name}</tspan>${esc(t.args)}</text>` +
+      text(X + 430, mid + 5, t.sum, "start", 13) +
+      (t.flies ? `<rect x="${X + W - 178}" y="${mid - 12}" width="162" height="24" fill="${ACCENT}"/>` +
+        `<text x="${X + W - 97}" y="${mid + 4}" font-size="11.5" font-weight="800" text-anchor="middle" fill="#fff">needs your approval</text>`
+        : text(X + W - 97, mid + 4, "no approval")) + `</g>`;
+    if (t.open) {
+      defs += `<clipPath id="c${i}"><rect x="0" y="${y + HEAD}" width="${X + W}" height="${full * t.open}"/></clipPath>`;
+      rows += `<g clip-path="url(#c${i})" opacity="${t.open}">${body(t, y + HEAD)}</g>`;
+    }
+    rail.push(line(`M${RUN_RAIL} ${mid}H${X + W + 4}`, { on }));
+    if (t.via === "gw") { gwTop ??= mid; rail.push(line(`M${GW_RAIL} ${mid}H${X}`, { on })); }
+    if (t.via === "fs") { fsTop ??= mid; rail.push(line(`M${FS_RAIL} ${mid}H${X}`, { on })); }
+    y += h + 18;
+  });
+
+  for (const [name, sum] of PLANNED) {
+    rows += `<rect x="${X}" y="${y}" width="${W}" height="34" fill="#fff" stroke="${INK}" stroke-width="2" stroke-dasharray="6 4"/>` +
+      text(X + 48, y + 22, name, "start", 13) + text(X + 430, y + 22, sum, "start", 13) + text(X + W - 97, y + 22, "planned");
+    y += 46;
+  }
+
+  const iy = y + 60, im = iy + 47;   // the machines, always at the bottom
+  const lit = v => TOOLS.some(t => t.goal && t.via === v);
+  let o = chat() + line(`M1370 285H${RUN_RAIL}V${lastMid}`, { end: false, start: true, on: TOOLS.some(t => t.goal) });
+  o += text(RUN_RAIL - 10, 432, "calls ↓   ↑ Results", "end");
+  o += line(`M${GW_RAIL} ${gwTop}V${iy - 34}H975V${iy}`, { on: lit("gw") }) + text(530, iy - 42, "REST: commands and status");
+  o += line(`M${FS_RAIL} ${iy}V${fsTop}`, { end: false, on: lit("fs") }) + text(FS_RAIL + 8, iy - 12, "HTTP: .npz", "start");
+  o += rail.join("") + rows;
+  o += box(30, iy, 190, 95, "Frame server", ["port 18200", "fresh frames only"], { id: "frames" });
+  o += box(290, iy, 200, 95, "PX4 + Gazebo", ["simulated flight", "RGB-D camera"], { id: "sim" });
+  o += box(575, iy, 210, 95, "goto + mullet_core", ["route → setpoints", "ROS 2"], { id: "goto" });
+  o += box(870, iy, 210, 95, "Gateway", ["Paddock, FastAPI", "port 18000"], { id: "gateway" });
+  o += line(`M870 ${im}H785`, { start: true }) + text(827, im - 9, "command") + text(827, im + 20, "status");
+  o += line(`M575 ${im}H490`) + text(532, im - 9, "50 Hz") + line(`M290 ${im}H220`) + text(255, im - 9, "photos");
+  o += text(30, iy + 135, "The VLM never commands a drone: it asks for a tool, and ordinary code checks it, asks you, and runs it.", "start", 12);
+  const marker = (id, c) => `<marker id="${id}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" fill="${c}"/></marker>`;
+  const svg = document.getElementById("s");
+  svg.setAttribute("viewBox", `0 0 1425 ${iy + 155}`);
+  svg.innerHTML = `<defs>${marker("a", INK)}${marker("p", ACCENT)}${defs}</defs>${o}`;
+  if (focused) svg.querySelector(focused)?.focus({ preventScroll: true });
+}
+
+let running = false;
+function animate() {
+  if (running) return;
+  running = true;
+  let last = performance.now();
+  requestAnimationFrame(function step(now) {
+    const d = reduced ? 1 : Math.max(0, now - last) / 220;
+    last = now;
+    for (const t of TOOLS) t.open = t.goal > t.open ? Math.min(t.goal, t.open + d) : Math.max(t.goal, t.open - d);
+    draw();
+    if (TOOLS.some(t => t.open !== t.goal)) requestAnimationFrame(step); else { running = false; if (frame) follow(); }
+  });
+}
+
+// --- Replay and details ---
+const $ = id => document.getElementById(id), dock = $("dock");
+let frames = [], at = 0, playing = false, timer = 0;
+function tell(title, where, words, data) {
+  dock.hidden = false;
+  dock.querySelector("h2").textContent = title;
+  dock.querySelector(".where").textContent = where;
+  dock.querySelector(".text").textContent = words;
+  const pre = dock.querySelector("pre");
+  pre.hidden = data === undefined;
+  pre.textContent = data === undefined ? "" : typeof data === "string" ? data : JSON.stringify(data, null, 1);
+  pre.scrollTop = 0;
+}
+// Bring what is lit between the top of the window and the dock.
+function follow() {
+  const lit = [...document.querySelectorAll("#s .on")].map(e => e.getBoundingClientRect());
+  if (!lit.length) return;
+  const inner = frame.walks?.length ? lit.slice(-1) : lit;
+  const top = Math.min(...inner.map(b => b.top)), bottom = Math.max(...inner.map(b => b.bottom));
+  const floor = innerHeight - dock.offsetHeight - 24;
+  const roof = $("bar").offsetHeight + 12;
+  const by = top < roof ? top - roof : bottom > floor ? Math.min(bottom - floor, top - roof) : 0;
+  if (by) window.scrollBy({ top: by, behavior: reduced ? "auto" : "smooth" });
+}
+const walkEnd = () => Math.max(0, ...(frame?.walks ?? []).map(w => w.upto));
+function show(i) {
+  clearTimeout(timer);
+  at = i; frame = frames[i]; walked = reduced ? walkEnd() : 0;
+  const open = new Set((frame.walks ?? []).map(w => w.tool));
+  TOOLS.forEach(t => { t.goal = open.has(t.name) ? 1 : 0; });
+  tell(frame.title, "", frame.text, frame.data);
+  buttons(); draw(); animate();
+  timer = setTimeout(tick, 900);
+}
+// One more step inside the open tools; then, if playing, the next frame.
+function tick() {
+  if (!frame) return;
+  if (walked < walkEnd()) { walked++; draw(); follow(); timer = setTimeout(tick, 900); return; }
+  if (!playing) return;
+  timer = setTimeout(() => { if (at < frames.length - 1) show(at + 1); else { playing = false; buttons(); } }, 2200);
+}
+function buttons() {
+  $("play").textContent = playing ? "Pause" : "Play";
+  $("back").disabled = !frame || at === 0;
+  $("next").disabled = !!frame && at === frames.length - 1;
+  $("stop").disabled = !frame;
+  $("count").textContent = frame ? `${at + 1} / ${frames.length}` : "";
+}
+function leave() {
+  clearTimeout(timer);
+  frame = null; playing = false; dock.hidden = true;
+  buttons(); draw();
+}
+const begin = () => { frames = framesOf(TURNS[$("turn").value]); show(0); };
+$("turn").innerHTML = TURNS.map((t, i) => `<option value="${i}">${esc(t.name)}</option>`).join("");
+$("turn").onchange = () => { if (frame) begin(); };
+$("next").onclick = () => frame ? show(at + 1) : begin();
+$("back").onclick = () => show(at - 1);
+$("stop").onclick = leave;
+$("play").onclick = () => {
+  playing = !playing;
+  if (playing && (!frame || at === frames.length - 1)) begin();
+  else { buttons(); clearTimeout(timer); timer = setTimeout(tick, 300); }
+};
+const about = el => { if (frame) leave(); tell(...INFO[el.dataset.id]); };
+
+const toggle = el => { const t = TOOLS[el.dataset.i]; t.goal = 1 - t.goal; animate(); };
+const setAll = goal => { TOOLS.forEach(t => { t.goal = goal; }); animate(); };
+const svg = document.getElementById("s");
+svg.addEventListener("click", e => { const el = e.target.closest(".tool"), node = e.target.closest(".node"); if (el) toggle(el); else if (node) about(node); });
+svg.addEventListener("keydown", e => {
+  const el = e.target.closest(".tool"), node = e.target.closest(".node");
+  if ((el || node) && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); if (!e.repeat) el ? toggle(el) : about(node); }
+});
+document.getElementById("open").onclick = () => setAll(1);
+document.getElementById("close").onclick = () => setAll(0);
+draw();
+</script>
+</body>
+</html>
