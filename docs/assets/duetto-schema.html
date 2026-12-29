@@ -44,7 +44,7 @@
     <button id="open">Expand all</button>
     <button id="close">Collapse all</button>
   </div>
-  <p class="stamp">Matches mullet-duetto main at 777ac15, 2026-12-29.</p>
+  <p class="stamp">Matches mullet-duetto main at f29e228, 2026-12-29.</p>
 </header>
 <div class="controls" id="bar">
   <label for="turn">Replay a turn:</label>
@@ -157,20 +157,21 @@ const TOOLS = [
                s("Refused?", ["still taking off:", "it cannot hover,", "so land it"], "gw"),
                s("Result", ["hold sent, already", "hovering, or takeoff", "aborted, land sent"]) ],
       edges: ["", "", "", ""] }],
-    note: "Ctrl-C calls this on all three drones directly, without asking the model." },
+    note: "Stop, on the map of every page, calls this on all three drones directly, without asking the model." },
 ];
 const PLANNED = [["survey_area(drones, queries)", "Sweep the yard with several drones, looking in flight"],
                  ["check_object(object_id, question)", "Ask the model a yes or no question about one object"]];
 
 // What a click on a block of the loop tells: [title, file, text].
 const INFO = {
-  operator: ["Operator", "you", "Writes the request, approves or refuses every flight, and can stop everything. Ctrl-C holds all drones without going through the model; a drone still taking off is landed."],
-  cli: ["cli.py", "duetto/cli.py", "The terminal chat. It keeps the list of messages, asks for the approval, and writes log.json with everything the model was sent and answered. It loads the detector before the chat opens."],
+  operator: ["Operator", "you", "Writes the request, approves or refuses every flight, and can stop everything. Stop holds all drones without going through the model; a drone still taking off is landed."],
+  page: ["The chat page", "mullet-paddock, frontend/src/components/chat/", "The conversation beside the map: messages, tool calls in words, pictures, a card for each flight to approve, and the choice between the models that are loaded. It only shows what the server says: nothing flies from the page itself. Closed in mid-flight, it lets the approved command end, and nothing else starts."],
+  server: ["server.py", "duetto/server.py, duetto/cli.py", "Keeps the list of messages, tells the page what happens while it happens, and waits for its answers. An approval is good once, and only for the flights shown with it. log.json holds everything the model was sent and answered. cli.py is the same chat in a terminal."],
   vlm: ["VLM", "llama-server", "A model that reads text and pictures. It runs nothing: it answers in words, or asks for tools by name with arguments in JSON. It sees a picture only after it has asked for look, and remembers only what is in messages."],
   llm: ["llm.py", "duetto/llm.py", "Turns the messages into an HTTP request and the answer into a Reply. A tool message cannot carry a picture, so pictures go in a user message right after it, and only the last 4 are sent."],
   ask: ["1 llm()", "duetto/agent.py", "Every step starts here: the whole conversation and the schema of every tool go to the model. An answer without tool calls ends the turn."],
   prepare: ["2 prepare", "duetto/tools.py, duetto/checker.py", "Turns what the model wrote into a checked Call: known tool, valid arguments, destination worked out, safety rules asked. If something is wrong the reason goes back to the model as the result of that call."],
-  approve: ["3 approve", "duetto/agent.py, duetto/cli.py", "Asked once for all the flying calls of the step, and only if there are any. What you see is what flies. If you refuse, the calls that do not fly run anyway."],
+  approve: ["3 approve", "duetto/agent.py, duetto/server.py", "Asked once for all the flying calls of the step, and only if there are any. What you see is what flies. If you refuse, the calls that do not fly run anyway."],
   run: ["4 run", "duetto/tools.py", "The calls that may run start together. A flying call asks the checker again, because things may have changed while you were reading. Results go back in the order the model asked."],
   frames: ["Frame server", "ros/duetto_ros/duetto_ros/frame_server.py", "Gives picture, depth and camera pose of one instant. A frame older than 2 s is an error, never an old picture."],
   sim: ["PX4 + Gazebo", "sim/yard.sdf", "Three simulated drones over an industrial yard, each with a camera that sees colour and depth."],
@@ -183,18 +184,18 @@ const POS = (a, h) => `uav_1: ${a}, heading ${h}\nuav_2: IDLE at east -13.0, nor
 const TURNS = [
   { name: "Find a car: turn, look, answer", source: "From a flight in the simulator, 2026-12-29.", line: "Go around until you find a car", before: 13, rounds: [
       { words: "No car facing south. I'll scan the other headings.", calls: [["turn", { drone: "uav_1", heading_deg: 90 }]],
-        shown: "turn(drone='uav_1', heading_deg=90.0) -> east -16.0, north -11.0, 4.0 m up, heading 90", yes: true,
+        shown: "uav_1 turns on the spot, at east -16.0, north -11.0, 4 m up, facing 90°", yes: true,
         results: ["uav_1: arrived at east -16.0, north -11.0, heading 90"] },
       { words: "", calls: [["look", { drone: "uav_1" }]],
         results: ["Picture from uav_1. Objects in it:\ncone-1 at east 6.0, north -12.2\ncone-2 at east 0.2, north -0.3\ncone-3 at east -5.9, north -7.2\npickup-1 at east 11.1, north -10.1"], images: ["002-uav_1.jpg"] }],
     end: "Found a vehicle facing east (heading 90): pickup-1 at east 11.1, north -10.1. Also seen: cone-1, cone-2, and cone-3." },
   { name: "Go over it: one approved flight", source: "From the same flight, right after.", line: "Go over that vehicle", before: 19, rounds: [
       { words: "Flying uav_1 over pickup-1.", calls: [["goto", { drone: "uav_1", target: "pickup-1", standoff_m: 0 }]],
-        shown: "goto(drone='uav_1', target='pickup-1', standoff_m=0.0) -> east 11.1, north -10.1, 4.0 m up, heading 88", yes: true,
+        shown: "uav_1 flies to pickup-1 and stops at east 11.1, north -10.1, 4 m up, facing 88°", yes: true,
         results: ["uav_1: arrived at east 11.1, north -10.1, heading 88"] }],
     end: "uav_1 arrived over pickup-1 at east 11.1, north -10.1, heading 88." },
   { name: "The operator says no", source: "From a flight in the simulator, 2026-12-29.", line: "uav_1", before: 13, rounds: [
-      { words: "Taking off uav_1.", calls: [["takeoff", { drones: ["uav_1"] }]], shown: "takeoff(drones=['uav_1'])", yes: false,
+      { words: "Taking off uav_1.", calls: [["takeoff", { drones: ["uav_1"] }]], shown: "uav_1 takes off and hovers at 4 m", yes: false,
         results: ["Operator refused to run this tool."] }],
     end: "Operator refused the takeoff for uav_1." },
   { name: "A tool says no: landing on the pickup", source: "The real model with a fake gateway, 2026-12-29: nothing flew.", line: "uav_1 is over pickup-1. Now land on the trunk of the vehicle", before: 1, rounds: [
@@ -208,7 +209,7 @@ const TURNS = [
 
 // A frame of the replay: the blocks lit, the tools open, and the way walked inside them.
 function framesOf(t) {
-  const out = [{ nodes: ["operator", "cli"], title: "You write", text: `${t.source} Your line joins the conversation.`, data: { role: "user", content: t.line } }];
+  const out = [{ nodes: ["operator", "page", "server"], title: "You write", text: `${t.source} Your line joins the conversation.`, data: { role: "user", content: t.line } }];
   let count = t.before + 1;
   const plural = n => `${n} message${n === 1 ? "" : "s"}`;
   t.rounds.forEach((r, i) => {
@@ -222,16 +223,16 @@ function framesOf(t) {
       title: `${S}: prepare`, text: r.error ? "The check fails, so nobody is asked and nothing runs. The reason becomes the result of the call." :
         flies ? "Arguments and safety rules are fine. Now it is known exactly what would fly." : "Arguments are fine, and nothing here flies: no approval needed.",
       data: r.error ? "ToolError: " + r.results[0] : names.map(n => `${n}: ok`).join("\n") });
-    if (r.shown) out.push({ nodes: ["approve", "cli", "operator"], title: `${S}: ${r.yes ? "you say yes" : "you say no"}`,
-      text: r.yes ? "Exactly this will fly." : "Nothing flies. The model is told, and may try again only if you ask.", data: `These fly:\n  ${r.shown}\nApprove? [y/N] ${r.yes ? "y" : "n"}` });
+    if (r.shown) out.push({ nodes: ["approve", "server", "page", "operator"], title: `${S}: ${r.yes ? "you say yes" : "you say no"}`,
+      text: r.yes ? "Exactly this will fly." : "Nothing flies. The model is told, and may try again only if you ask.", data: `Approve this flight?\n  ${r.shown}\n→ ${r.yes ? "Approve" : "Reject"}` });
     if (!r.error && r.yes !== false) out.push({ nodes: ["run"], walks: tools.map(t => ({ tool: t.name, row: last(t), upto: t.rows[last(t)].steps.length - 1 })),
       title: `${S}: run ${names.join(" and ")}`, text: names.length > 1 ? "Both at the same time." : flies ? "The model waits. Until this ends it neither sees nor decides anything." : "Ordinary code, step by step.", data: r.results.join("\n\n") });
-    out.push({ nodes: ["ask", "cli"], title: `${S}: the result joins the conversation`, text: `One message per call, in the order asked.${r.images ? " The picture travels with it." : ""} Then around again.`,
+    out.push({ nodes: ["ask", "server"], title: `${S}: the result joins the conversation`, text: `One message per call, in the order asked.${r.images ? " The picture travels with it." : ""} Then around again.`,
       data: r.results.map((content, k) => ({ role: "tool", tool_call_id: "c" + (k + 1), content, images: r.images ?? [] })) });
     count += 1 + r.calls.length;
   });
   out.push({ nodes: ["ask", "llm", "vlm"], title: "Ask once more", text: `Now with ${plural(count)}. This time the model asks for no tool, so the turn is over.`, data: { role: "assistant", content: t.end } });
-  out.push({ nodes: ["cli", "operator"], title: "You read the answer", text: `${t.rounds.length + 1} calls to the model, out of 8 at most.`, data: t.end });
+  out.push({ nodes: ["server", "page", "operator"], title: "You read the answer", text: `${t.rounds.length + 1} calls to the model, out of 8 at most.`, data: t.end });
   return out;
 }
 
@@ -303,10 +304,11 @@ function body(t, y0) {
 function chat() {
   let o = `<rect x="555" y="190" width="830" height="210" fill="${TINT}" stroke="${ACCENT}" stroke-width="2"/>` +
     `<text x="785" y="216" font-size="13" fill="${ACCENT}"><tspan font-size="15" font-weight="800">run_turn</tspan> · agent.py</text>`;
-  o += box(30, 30, 180, 90, "Operator", ["writes, approves,", "Ctrl-C = stop"], { id: "operator" });
-  o += box(575, 30, 585, 90, "cli.py", ["messages = system prompt + your line", "turn() · approve() · log.json"], { id: "cli" });
-  o += line("M210 60H575") + text(392, 51, '"go and look at the pickup"');
-  o += line("M575 95H210") + text(392, 113, "answer, or: Approve? [y/N]");
+  o += box(30, 30, 180, 90, "Operator", ["writes, approves,", "stops"], { id: "operator" });
+  o += box(290, 30, 180, 90, "Chat page", ["in Paddock, or", "cli.py: a terminal"], { id: "page" });
+  o += box(575, 30, 585, 90, "server.py", ["messages = system prompt + your line", "approvals · Stop · log.json"], { id: "server" });
+  o += line("M210 75H290", { start: true });
+  o += line("M470 75H575", { start: true }) + text(522, 66, "WebSocket") + text(522, 95, "port 18100");
   o += box(30, 235, 180, 100, "VLM", ["Qwen4 or Muse", "reads text, photos", "picks the tools"], { fill: ACCENT, id: "vlm" });
   o += box(290, 235, 180, 100, "llm.py", ["to_wire: photos in", "base64, last 4 only", "parse_reply → Reply"], { id: "llm" });
   o += line("M290 262H210") + text(250, 253, "HTTP") + line("M210 310H290") + text(250, 327, "tools or") + text(250, 341, "words");
