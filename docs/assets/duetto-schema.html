@@ -44,7 +44,7 @@
     <button id="open">Expand all</button>
     <button id="close">Collapse all</button>
   </div>
-  <p class="stamp">Matches mullet-duetto at 5c646b4 (pull request #81), 2026-12-30.</p>
+  <p class="stamp">Matches mullet-duetto at 77b1740 (pull requests #83 to #87), 2026-12-30.</p>
 </header>
 <div class="controls" id="bar">
   <label for="turn">Replay a turn:</label>
@@ -87,7 +87,7 @@ const TOOLS = [
                s("site_xy_m", ["lat, lon →", "east, north", "in the yard"]),
                s("Result", ["state, east, north,", "height and compass", "heading, per drone"]) ],
       edges: ["", "JSON", "", "e, n"] }] },
-  { name: "look", args: "(drone)", sum: "Take a picture, find objects, place them in 3D", via: "fs", look: true, rows: [{
+  { name: "look", args: "(drone, queries)", sum: "Take a picture, find objects, place them in 3D", via: "fs", look: true, rows: [{
       steps: [ s("frames.fetch", ["one instant:", "rgb · depth", "K · T_site_cam"], "fs"),
                s("OWLv2", ["detect.py", "score 0.2 or more,", "loaded at start"]),
                s("Box centre", ["u = (l + r) / 2", "v = (t + b) / 2"]),
@@ -184,9 +184,9 @@ const INFO = {
   vlm: ["VLM", "llama-server", "A model that reads text and pictures. It runs nothing: it answers in words, or asks for tools by name with arguments in JSON. It sees a picture only after it has asked for look, and remembers only what is in messages."],
   llm: ["llm.py", "duetto/llm.py", "Turns the messages into an HTTP request and the answer into a Reply. A tool message cannot carry a picture, so pictures go in a user message right after it, and only the last 4 are sent."],
   ask: ["1 llm()", "duetto/agent.py", "Every step starts here: the whole conversation and the schema of every tool go to the model. An answer without tool calls ends the turn."],
-  prepare: ["2 prepare", "duetto/tools.py, duetto/checker.py", "Turns what the model wrote into a checked Call: known tool, valid arguments, destination worked out, safety rules asked, also against where the other drones are flying, climbing or coming down. A drone that may not fly does not ground the others of the same call. If something is wrong the reason goes back to the model as the result of that call."],
+  prepare: ["2 prepare", "duetto/tools/__init__.py, duetto/flights.py, duetto/checker.py", "Turns what the model wrote into a checked Call: known tool, valid arguments, destination worked out, safety rules asked, also against where the other drones are flying, climbing or coming down. A drone that may not fly does not ground the others of the same call. If something is wrong the reason goes back to the model as the result of that call."],
   approve: ["3 approve", "duetto/agent.py, duetto/server.py", "Once for all the flying calls of the step, and only if there are any. The mode, which only you choose, says whether you are asked: always; only for what the approved plan does not cover (same drone, tool and values, within 1 m); or only for a risky move (landing away from home, a home nobody knows, passing within 2 m of another drone, the first flight after an error or a Stop). No mode skips the checker or Stop."],
-  run: ["4 run", "duetto/tools.py", "The calls that may run start together. A flying call asks the checker again, because things may have changed while you were reading. Results go back in the order the model asked."],
+  run: ["4 run", "duetto/tools/__init__.py", "The calls that may run start together. A flying call asks the checker again, because things may have changed while you were reading. Results go back in the order the model asked."],
   frames: ["Frame server", "ros/duetto_ros/duetto_ros/frame_server.py", "Gives picture, depth and camera pose of one instant. A frame older than 2 s is an error, never an old picture."],
   sim: ["PX4 + Gazebo", "sim/yard.sdf", "Three simulated drones over an industrial yard, each with a camera that sees colour and depth."],
   goto: ["goto + mullet_core", "ros/duetto_ros/duetto_ros/goto_node.py", "goto turns a route into setpoints, 50 a second. mullet_core is the supervisor: it forwards them to PX4 and holds the drone if they stop."],
@@ -306,7 +306,7 @@ function body(t, y0) {
     if (t.look) {
       o += line(`M${at(0) + w - 30} ${top}V${top - 22}H${at(5) + w / 2}V${top}`);
       o += text(X + W / 2, top - 28, "the whole rgb picture, with no boxes drawn on it");
-      o += box(at(1), bottom + 42, w, 72, "QUERIES", ["pickup, drum…", "fixed, for now"], { dash: true });
+      o += box(at(1), bottom + 42, w, 72, "queries", ["the model's, or", "site.toml's"], { dash: true });
       o += line(`M${at(1) + w / 2} ${bottom + 42}V${bottom}`) + text(at(1) + w / 2 + 9, bottom + 30, "words", "start");
       o += line(`M${at(0) + w - 30} ${bottom}V${bottom + 132}H${at(3) + w / 2}V${bottom}`);
       o += text(at(2) + w / 2, bottom + 124, "depth · K · T_site_cam");
