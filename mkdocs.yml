@@ -59,6 +59,7 @@ nav:
       - mullet-core: stack/core.md
       - mullet-px4: stack/px4.md
       - mullet-paddock: stack/paddock.md
+      - mullet-duetto: stack/duetto.md
       - mullet-localization: stack/localization.md
       - mullet-drivers: stack/drivers.md
       - mullet-vio: stack/vio.md

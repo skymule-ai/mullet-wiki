@@ -4,7 +4,8 @@
       "id": "operator",
       "label": "Ground station",
       "nodes": [
-        "paddock"
+        "paddock",
+        "duetto"
       ]
     },
     {
@@ -55,6 +56,10 @@
     }
   ],
   "edges": [
+    [
+      "duetto",
+      "paddock"
+    ],
     [
       "paddock",
       "interfaces"
@@ -191,6 +196,15 @@
       "blurb": "A fleet of simulated PX4 drones with Gazebo, each with its own supervisor.",
       "wires": "Paddock's development backend and the test target for frameworks, on ROS 2 domain 42.",
       "page": "stack/sitl/"
+    },
+    "duetto": {
+      "title": "mullet-duetto",
+      "tag": "language and vision",
+      "accent": "mint",
+      "col": "3",
+      "blurb": "Fly by writing what you want: a vision-language model asks for tools, and ordinary code checks, asks you and flies. Simulation only.",
+      "wires": "Chats in Paddock, sends every command through its gateway, and flies the drones of mullet-sim.",
+      "page": "stack/duetto/"
     }
   }
 }
