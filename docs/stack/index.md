@@ -15,6 +15,7 @@ MULLET is a set of small repositories, each with one job. Every component ships 
 | Repository | What it does |
 | --- | --- |
 | [mullet-paddock](paddock.md) | The ground station: web UI and ROS 2 gateway |
+| [mullet-duetto](duetto.md) | Fly by writing what you want: a chat with a vision-language model that asks for tools. Simulation only |
 
 ## Localization
 
