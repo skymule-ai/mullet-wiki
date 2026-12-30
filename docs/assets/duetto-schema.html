@@ -44,7 +44,7 @@
     <button id="open">Expand all</button>
     <button id="close">Collapse all</button>
   </div>
-  <p class="stamp">Matches mullet-duetto at 77b1740 (pull requests #83 to #87), 2026-12-30.</p>
+  <p class="stamp">Matches mullet-duetto at 20d777f (pull requests #88 and #89), 2026-12-30.</p>
 </header>
 <div class="controls" id="bar">
   <label for="turn">Replay a turn:</label>
@@ -171,7 +171,7 @@ const TOOLS = [
                s("Refused?", ["still taking off:", "it cannot hover,", "so land it"], "gw"),
                s("Result", ["hold sent, already", "hovering, or takeoff", "aborted, land sent"]) ],
       edges: ["", "", "", ""] }],
-    note: "Stop, on the map of every page, calls this on all three drones directly, without asking the model." },
+    note: "Stop, on the map of every page, calls this on every drone directly, without asking the model." },
 ];
 const PLANNED = [["survey_area(drones, queries)", "Sweep the yard with several drones, looking in flight"],
                  ["check_object(object_id, question)", "Ask the model a yes or no question about one object"]];
@@ -306,7 +306,7 @@ function body(t, y0) {
     if (t.look) {
       o += line(`M${at(0) + w - 30} ${top}V${top - 22}H${at(5) + w / 2}V${top}`);
       o += text(X + W / 2, top - 28, "the whole rgb picture, with no boxes drawn on it");
-      o += box(at(1), bottom + 42, w, 72, "queries", ["the model's, or", "site.toml's"], { dash: true });
+      o += box(at(1), bottom + 42, w, 72, "queries", ["the model's, or", "the site file's"], { dash: true });
       o += line(`M${at(1) + w / 2} ${bottom + 42}V${bottom}`) + text(at(1) + w / 2 + 9, bottom + 30, "words", "start");
       o += line(`M${at(0) + w - 30} ${bottom}V${bottom + 132}H${at(3) + w / 2}V${bottom}`);
       o += text(at(2) + w / 2, bottom + 124, "depth · K · T_site_cam");
