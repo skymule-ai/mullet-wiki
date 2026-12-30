@@ -44,7 +44,7 @@
     <button id="open">Expand all</button>
     <button id="close">Collapse all</button>
   </div>
-  <p class="stamp">Matches mullet-duetto at a932aa7 (pull requests #71 to #76), 2026-12-29.</p>
+  <p class="stamp">Matches mullet-duetto at 5c646b4 (pull request #81), 2026-12-30.</p>
 </header>
 <div class="controls" id="bar">
   <label for="turn">Replay a turn:</label>
@@ -73,13 +73,13 @@ const TOOLS = [
                s("checker", ["every flight, per", "drone; unseen", "object: to be decided"], "gw"),
                s("3 approve", ["the numbered", "flights, one yes", "for all"], null, true) ],
       edges: ["", "", "ok"] },
-    { title: "After your yes, the model makes the same calls",
+    { title: "After your yes, the model makes the same calls: in one reply, those of drones that need not wait for each other",
       steps: [ s("covers", ["same drone, tool", "and values, ends", "within 1 m"]),
                s("Covered", ["flies without", "a question"]),
                s("Anything else", ["is asked", "on its own"]),
                s("Plan ends", ["turn, Stop, failed", "flight, a no,", "page gone"]) ],
       edges: ["yes", "", ""] }],
-    note: "A step towards an object nobody has seen yet is asked when its time comes." },
+    note: "A step towards an object nobody has seen yet is asked when its time comes. Never two flights of one drone in a reply." },
   { name: "list_drones", args: "()", sum: "What each drone is doing and where it is", via: "gw", rows: [{
       steps: [ s("For each drone", ["uav_1, uav_2,", "uav_3"]),
                s("gateway.status", ["GET", "/api/drones/uav_n"], "gw"),
