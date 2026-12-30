@@ -20,7 +20,7 @@ The project brief describes a planner that writes a whole plan, which is then co
 
 | | A plan up front | The demo |
 | --- | --- | --- |
-| Calls to the model | One | One per step, 8 at most in a turn |
+| Calls to the model | One | One per step, 30 at most in a turn |
 | When something goes wrong | The plan goes on as if it had not | The model reads the error and can correct itself |
 | Approval | Once, for the whole plan | Once for the flights of each step |
 | Works well when | The scene is known | The scene is discovered on the way |
