@@ -35,6 +35,35 @@ While a drone flies, the model waits: it sees a picture only after it has asked 
 - **The operator** chooses how much to be asked (every flight, a plan once, or only risky moves),
   approves what is asked and can stop all the drones without the model.
 
+## A second way in: MCP
+
+The diagram shows the chat, where the loop is ours. The same tools are also offered over the [Model Context Protocol](https://modelcontextprotocol.io/) (MCP), so that a program such as Claude Code can run the loop with its own model.
+
+| | The chat | Over MCP |
+| --- | --- | --- |
+| Tools and checker | Ours | The same |
+| The loop, the history, the model | Ours | The client's |
+| Approval | Every flight, a plan once, or only risky moves | Every flight |
+| On the map before a yes | The path of a plan | Nothing |
+
+A flight still needs the operator's yes, and the permissions of the client do not replace it. The server answers a request to fly with a question, "uav_1 takes off and hovers at 4 m", instead of a result. The client shows it and sends the request again with the answer. A yes is good once, for the flight that was shown.
+
+## How well it works
+
+Ten requests, three times each, on 2026-12-31. The yard has four things wrong: a blocked emergency exit, a drum lying down, an open gate, and an extinguisher missing below its sign.
+
+| | Muse Glimmer 1.5, 30B | Qwen4, 35B | Detector and two rules, no VLM |
+| --- | --- | --- | --- |
+| Requests passed | 29 of 30 | 18 of 30 | - |
+| Anomalies found, in three inspections | 12 of 12 | 3 of 12 | 6 of 12, the most it can |
+| False alarms | 0 | 2 | 1 in every sweep |
+
+- **The VLM is worth it, if it is a good one.** Positions alone cannot say that a drum is lying down or a gate is open.
+- **When Qwen4 failed, it was the model.** Two of its inspections repeated the same steps until they ran out, and it sometimes reported a sweep it had never made. No flight failed.
+- **A pass is not a perfect answer.** Only the list of what is wrong, or the first word, is scored. Muse still miscounts drums and cones in the rest of its report.
+
+This is one yard and three repetitions, with each model as the demo sets it: Muse reasons a little before it answers, Qwen4 does not.
+
 ## Keeping this page current
 
 The diagram is one file, `docs/assets/duetto-schema.html`, and this wiki holds the only copy. The tools are in the `TOOLS` list, the planned ones in `PLANNED`, the texts of the blocks in `INFO`, and the replayed turns in `TURNS`. A pull request in mullet-duetto that changes a tool, the loop, or a value shown in the diagram comes with one here, which also updates the commit named at the top of the diagram.
