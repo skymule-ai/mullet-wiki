@@ -44,7 +44,7 @@
     <button id="open">Expand all</button>
     <button id="close">Collapse all</button>
   </div>
-  <p class="stamp">Matches mullet-duetto at 20d777f (pull requests #88 and #89), 2026-12-30.</p>
+  <p class="stamp">Matches mullet-duetto at 2609bb5 (pull requests #102 to #105), 2026-12-31.</p>
 </header>
 <div class="controls" id="bar">
   <label for="turn">Replay a turn:</label>
@@ -92,15 +92,23 @@ const TOOLS = [
                s("OWLv2", ["detect.py", "score 0.2 or more,", "loaded at start"]),
                s("Box centre", ["u = (l + r) / 2", "v = (t + b) / 2"]),
                s("pixel_to_site", ["median depth 3×3", "ray through K⁻¹", "camera → yard"]),
-               s("SiteMap.add", ["same label within", "1.5 m = the same", "object"]),
+               s("SiteMap.add", ["same label within", "1.5 m = the same, if", "not in one picture"]),
                s("Result", ["text: ids and", "positions", "+ the .jpg"]) ],
       edges: ["rgb", "box", "u, v", "xyz", "id"] }] },
   { name: "list_objects", args: "()", sum: "Everything seen so far, by any drone", rows: [{
-      steps: [ s("SiteMap.all", ["objects kept in", "memory, filled", "only by look"]),
+      steps: [ s("SiteMap.all", ["objects kept in", "memory, filled by", "look and survey_area"]),
                s("Format", ["id · east, north", "best score", "times seen"]),
                s("Result", ["one line per object,", "or: no object seen", "yet, use look"]) ],
       edges: ["", ""] }],
     note: "Talks to nobody: no drone, no camera, no gateway." },
+  { name: "check_object", args: "(object_id, question)", sum: "Ask the model a yes or no question about one object", rows: [{
+      steps: [ s("SiteMap.get", ["id → the picture", "that shows it", "largest"]),
+               s("Crop", ["the object and", "half its size", "around it"]),
+               s("The model", ["whole picture, crop", "and the question,", "no tools"]),
+               s("parse_verdict", ["JSON: yes, no or", "unclear, with", "a reason"]),
+               s("Result", ["drum-2: yes. It", "lies on its side", "+ the .jpg"]) ],
+      edges: ["box", "2 .jpg", "text", ""] }],
+    note: "A second call to the same model, apart from the conversation. An answer that is not a verdict is an error." },
   { name: "takeoff", args: "(drones)", sum: "Take off and hover, each at its own height", via: "gw", flies: true, rows: [{
       steps: [ s("checker", ["again: IDLE, in the", "yard, no drone within", "2 m on its way up"], "gw"),
                s("ALTITUDE_M", ["uav_1 4 m", "uav_2 5.5 m", "uav_3 7 m"]),
@@ -141,6 +149,22 @@ const TOOLS = [
                s("Result", ["arrived at …,", "heading 181"]) ],
       edges: ["ok", "spec", "DONE", "HOLD"] }],
     note: "To turn by an angle the model reads the heading with list_drones and does the sum." },
+  { name: "survey_area", args: "(drones, queries)", sum: "Sweep the whole place together, looking in flight", via: "gw", flies: true, rows: [
+    { title: "In prepare, before the approval",
+      steps: [ s("queries", ["added to all the", "site looks for,", "12 at most"]),
+               s("checker", ["drones in HOLD;", "one that is not", "stays out"], "gw"),
+               s("split_area", ["a strip each,", "lanes 8 m apart", "at most"]),
+               s("checker", ["every leg: no", "other's way up", "or down crossed"], "gw"),
+               s("3 approve", ["who sweeps what,", "a line per drone"], null, true) ],
+      edges: ["", "ok", "routes", "ok"] },
+    { title: "In run, after your yes: every drone at once",
+      steps: [ s("checker", ["again"], "gw"),
+               s("Fly the lanes", ["one route each,", "looking where", "it goes"], "gw"),
+               s("Look", ["as look does,", "about once a", "second"], "fs"),
+               s("Fails, or blind", ["5 s without a", "picture: hold; the", "others finish"], "gw"),
+               s("Result", ["every object, and", "what was not looked", "at in full"]) ],
+      edges: ["ok", "", "", ""] }],
+    note: "The routes are fixed before the approval. The heights keep the drones apart where they pass above each other." },
   { name: "land", args: "(drones)", sum: "Land right here, not at home", via: "gw", flies: true, rows: [
     { title: "In prepare, before the approval",
       steps: [ s("checker", ["drone in HOLD,", "inside the yard"], "gw"),
@@ -173,8 +197,7 @@ const TOOLS = [
       edges: ["", "", "", ""] }],
     note: "Stop, on the map of every page, calls this on every drone directly, without asking the model." },
 ];
-const PLANNED = [["survey_area(drones, queries)", "Sweep the yard with several drones, looking in flight"],
-                 ["check_object(object_id, question)", "Ask the model a yes or no question about one object"]];
+const PLANNED = [];
 
 // What a click on a block of the loop tells: [title, file, text].
 const INFO = {
