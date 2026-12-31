@@ -13,6 +13,7 @@ Repository: [skymule-ai/mullet-duetto](https://github.com/skymule-ai/mullet-duet
 | --- | --- |
 | Chat server | Keeps the conversation, shows what the model does, and asks for approval: every flight, a whole plan once, or only risky moves |
 | Tools | What the model may ask for: look for objects, take off, go to a place or an object, turn, land, return, hold |
+| MCP server | Offers the same tools to a program such as Claude Code, whose model then plans. Every flight is still asked |
 | Checker | Refuses a flight that leaves the site or crosses another drone, before the operator is asked and again before the flight |
 | Detector | Finds objects in a picture (OWLv2), and turns each into a position in metres with the depth image |
 | `goto` framework | Flies a drone along a route through [mullet-core](core.md), like any other [framework](../frameworks/index.md) |
