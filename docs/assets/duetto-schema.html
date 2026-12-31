@@ -44,7 +44,7 @@
     <button id="open">Expand all</button>
     <button id="close">Collapse all</button>
   </div>
-  <p class="stamp">Matches mullet-duetto at 274542b (pull requests #102 to #107), 2026-12-31.</p>
+  <p class="stamp">Matches mullet-duetto at 4a980c1 (pull requests #102 to #110), 2026-12-31.</p>
 </header>
 <div class="controls" id="bar">
   <label for="turn">Replay a turn:</label>
@@ -102,7 +102,7 @@ const TOOLS = [
       edges: ["", ""] }],
     note: "Talks to nobody: no drone, no camera, no gateway." },
   { name: "check_object", args: "(object_id, question)", sum: "Ask the model a yes or no question about one object", rows: [{
-      steps: [ s("SiteMap.get", ["id → the picture", "that shows it", "largest"]),
+      steps: [ s("SiteMap.get", ["id → the picture", "that shows it", "best"]),
                s("Crop", ["the object and", "half its size", "around it"]),
                s("The model", ["whole picture, crop", "and the question,", "no tools"]),
                s("parse_verdict", ["JSON: yes, no or", "unclear, with", "a reason"]),
@@ -160,9 +160,9 @@ const TOOLS = [
     { title: "In run, after your yes: every drone at once",
       steps: [ s("checker", ["again"], "gw"),
                s("Fly the lanes", ["one route each,", "looking where", "it goes"], "gw"),
-               s("Look", ["as look does,", "about once a", "second"], "fs"),
+               s("Look", ["as look, once a", "second; what the", "edge cuts is left"], "fs"),
                s("Fails, or blind", ["5 s without a", "picture: hold; the", "others finish"], "gw"),
-               s("Result", ["every object, and", "what was not looked", "at in full"]) ],
+               s("Result", ["objects, what was", "not looked at, a", "picture per drone"]) ],
       edges: ["ok", "", "", ""] }],
     note: "The routes are fixed before the approval. The heights keep the drones apart where they pass above each other." },
   { name: "land", args: "(drones)", sum: "Land right here, not at home", via: "gw", flies: true, rows: [
