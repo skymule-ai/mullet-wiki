@@ -25,7 +25,7 @@ The project brief describes a planner that writes a whole plan, which is then co
 | Approval | Once, for the whole plan | Once for the flights of each step |
 | Works well when | The scene is known | The scene is discovered on the way |
 
-While a drone flies, the model waits: it sees a picture only after it has asked for `look`. Long jobs therefore belong inside a tool. The planned `survey_area` tool will compute a whole sweep of the yard in code, and the model will only decide to ask for it.
+While a drone flies, the model waits: it sees a picture only after it has asked for `look`. Long jobs therefore belong inside a tool. The `survey_area` tool computes a whole sweep of the place in code, and the model only decides to ask for it.
 
 ## Who does what
 
