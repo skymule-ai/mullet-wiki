@@ -44,7 +44,7 @@
     <button id="open">Expand all</button>
     <button id="close">Collapse all</button>
   </div>
-  <p class="stamp">Matches mullet-duetto at f18758e (pull requests #102 to #121), 2026-12-31.</p>
+  <p class="stamp">Matches mullet-duetto at 85dbf2d (pull requests #102 to #132), 2027-01-01.</p>
 </header>
 <div class="controls" id="bar">
   <label for="turn">Replay a turn:</label>
@@ -89,7 +89,7 @@ const TOOLS = [
       edges: ["", "JSON", "", "e, n"] }] },
   { name: "look", args: "(drone, queries)", sum: "Take a picture, find objects, place them in 3D", via: "fs", look: true, rows: [{
       steps: [ s("frames.fetch", ["one instant:", "rgb · depth", "K · T_site_cam"], "fs"),
-               s("OWLv2", ["detect.py", "score 0.2 or more,", "loaded at start"]),
+               s("OWLv2", ["detect.py", "0.2, gate 0.15,", "loaded at start"]),
                s("Box centre", ["u = (l + r) / 2", "v = (t + b) / 2"]),
                s("pixel_to_site", ["median depth 3×3", "ray through K⁻¹", "camera → yard"]),
                s("SiteMap.add", ["same label within", "1.5 m: the same,", "not in one picture"]),
@@ -349,7 +349,7 @@ function chat() {
   o += box(575, 30, 585, 90, "server.py", ["messages = system prompt + your line", "approvals · Stop · log.json"], { id: "server" });
   o += line("M210 75H290", { start: true });
   o += line("M470 75H575", { start: true }) + text(522, 66, "WebSocket") + text(522, 95, "port 18100");
-  o += box(30, 235, 180, 100, "VLM", ["Qwen4 or Muse", "reads text, photos", "picks the tools"], { fill: ACCENT, id: "vlm" });
+  o += box(30, 235, 180, 100, "VLM", ["Muse, Qwen4, Gemini", "reads text, photos", "picks the tools"], { fill: ACCENT, id: "vlm" });
   o += box(290, 235, 180, 100, "llm.py", ["to_wire: photos in", "base64, last 4 only", "parse_reply → Reply"], { id: "llm" });
   o += line("M290 262H210") + text(250, 253, "HTTP") + line("M210 310H290") + text(250, 327, "tools or") + text(250, 341, "words");
   o += line("M575 262H470") + text(512, 239, "messages") + text(512, 253, "+ schemas") + line("M470 310H575") + text(512, 327, "Reply");
