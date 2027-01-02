@@ -71,6 +71,20 @@ Ten requests, three times each, on 2026-12-31. The yard has four things wrong: a
 
 This is one yard and three repetitions, with each model as the demo sets it: Muse reasons a little before it answers, Qwen4 does not.
 
+### Gemma 4 on the same benchmark
+
+On 2027-01-02, Gemma 4 26B A4B IT ran the same ten requests three times with the original yard settings and thinking off. The Muse numbers come from the earlier batch.
+
+| Metric | Muse Glimmer 1.5 | Gemma 4 |
+| --- | --- | --- |
+| Requests passed | 29/30 | 17/30 |
+| Inspections passed | 3/3 | 0/3 |
+| Anomalies found | 12/12 | 6/12 |
+| False alarms | 0 | 11 |
+| Median inspection time, including flight | 187 s | 93 s |
+
+Muse remains the default. Gemma finished inspections sooner but repeatedly reported upright drums as fallen. The scorer also rejected three correct refusals to fly outside the yard because Gemma gave the yard dimensions in different words. Those refusals count as failures in the table.
+
 ## Keeping this page current
 
 The diagram is one file, `docs/assets/duetto-schema.html`, and this wiki holds the only copy. The tools are in the `TOOLS` list, the planned ones in `PLANNED`, the texts of the blocks in `INFO`, and the replayed turns in `TURNS`. A pull request in mullet-duetto that changes a tool, the loop, or a value shown in the diagram comes with one here, which also updates the commit named at the top of the diagram.
