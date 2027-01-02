@@ -44,7 +44,7 @@
     <button id="open">Expand all</button>
     <button id="close">Collapse all</button>
   </div>
-  <p class="stamp">Matches mullet-duetto at 85dbf2d (pull requests #102 to #132), 2027-01-01.</p>
+  <p class="stamp">Matches mullet-duetto at 2991c4c, 2027-01-02.</p>
 </header>
 <div class="controls" id="bar">
   <label for="turn">Replay a turn:</label>
@@ -204,7 +204,7 @@ const INFO = {
   operator: ["Operator", "you", "Writes the request, chooses how much to be asked, approves or refuses flights and plans, and can stop everything. Stop holds all drones without going through the model; a drone still taking off is landed."],
   page: ["The chat page", "mullet-paddock, frontend/src/components/chat/", "The conversation beside the map: messages, tool calls in words, pictures, a card for what there is to approve, and the choice of the approval mode and of the model. The calls of a turn fold into one line. It only shows what the server says: nothing flies from the page itself. Closed in mid-flight, it lets the approved command end, and nothing else starts."],
   server: ["server.py", "duetto/server.py, duetto/cli.py", "Keeps the list of messages, tells the page what happens while it happens, and waits for its answers. An approval is good once, and only for the flights shown with it. It decides what is asked: every flight (the first mode, and again after a new chat), what is not in an approved plan, or only risky moves. log.json holds everything the model was sent and answered. cli.py is the same chat in a terminal."],
-  vlm: ["VLM", "llama-server", "A model that reads text and pictures. It runs nothing: it answers in words, or asks for tools by name with arguments in JSON. It sees a picture only after it has asked for look, and remembers only what is in messages."],
+  vlm: ["VLM", "config/models.toml", "Muse, Qwen4 and Gemma 4 run locally. Gemini is optional and receives the chat and pictures only with the operator’s consent. The model reads text and pictures and either answers or requests tools with JSON arguments. The checker and operator control flights."],
   llm: ["llm.py", "duetto/llm.py", "Turns the messages into an HTTP request and the answer into a Reply. A tool message cannot carry a picture, so pictures go in a user message right after it, and only the last 4 are sent."],
   ask: ["1 llm()", "duetto/agent.py", "Every step starts here: the whole conversation and the schema of every tool go to the model. An answer without tool calls ends the turn."],
   prepare: ["2 prepare", "duetto/tools/__init__.py, duetto/flights.py, duetto/checker.py", "Turns what the model wrote into a checked Call: known tool, valid arguments, destination worked out, safety rules asked, also against where the other drones are flying, climbing or coming down. A drone that may not fly does not ground the others of the same call. If something is wrong the reason goes back to the model as the result of that call."],
@@ -349,7 +349,7 @@ function chat() {
   o += box(575, 30, 585, 90, "server.py", ["messages = system prompt + your line", "approvals · Stop · log.json"], { id: "server" });
   o += line("M210 75H290", { start: true });
   o += line("M470 75H575", { start: true }) + text(522, 66, "WebSocket") + text(522, 95, "port 18100");
-  o += box(30, 235, 180, 100, "VLM", ["Muse, Qwen4, Gemini", "reads text, photos", "picks the tools"], { fill: ACCENT, id: "vlm" });
+  o += box(30, 235, 180, 100, "VLM", ["Muse, Qwen4, Gemma 4", "Gemini (optional)", "picks the tools"], { fill: ACCENT, id: "vlm" });
   o += box(290, 235, 180, 100, "llm.py", ["to_wire: photos in", "base64, last 4 only", "parse_reply → Reply"], { id: "llm" });
   o += line("M290 262H210") + text(250, 253, "HTTP") + line("M210 310H290") + text(250, 327, "tools or") + text(250, 341, "words");
   o += line("M575 262H470") + text(512, 239, "messages") + text(512, 253, "+ schemas") + line("M470 310H575") + text(512, 327, "Reply");

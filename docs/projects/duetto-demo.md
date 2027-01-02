@@ -35,6 +35,13 @@ While a drone flies, the model waits: it sees a picture only after it has asked 
 - **The operator** chooses how much to be asked (every flight, a plan once, or only risky moves),
   approves what is asked and can stop all the drones without the model.
 
+## Which model sees the pictures?
+
+Muse, Qwen4 and Gemma 4 26B A4B run locally. Gemini is an optional external provider.
+Selecting it requires consent to send the conversation, including recent pictures, to Google.
+Use a new chat to keep previous turns private. A provider outage can interrupt a mission.
+The operator can still press Stop without waiting for the model.
+
 ## A second way in: MCP
 
 The diagram shows the chat, where the loop is ours. The same tools are also offered over the [Model Context Protocol](https://modelcontextprotocol.io/) (MCP), so that a program such as Claude Code can run the loop with its own model.
@@ -63,6 +70,20 @@ Ten requests, three times each, on 2026-12-31. The yard has four things wrong: a
 - **A pass is not a perfect answer.** Only the list of what is wrong, or the first word, is scored. Muse still miscounts drums and cones in the rest of its report.
 
 This is one yard and three repetitions, with each model as the demo sets it: Muse reasons a little before it answers, Qwen4 does not.
+
+### Gemma 4 on the same benchmark
+
+On 2027-01-02, Gemma 4 26B A4B IT ran the same ten requests three times with the original yard settings and thinking off. The Muse numbers come from the earlier batch.
+
+| Metric | Muse Glimmer 1.5 | Gemma 4 |
+| --- | --- | --- |
+| Requests passed | 29/30 | 17/30 |
+| Inspections passed | 3/3 | 0/3 |
+| Anomalies found | 12/12 | 6/12 |
+| False alarms | 0 | 11 |
+| Median inspection time, including flight | 187 s | 93 s |
+
+Muse remains the default. Gemma finished inspections sooner but repeatedly reported upright drums as fallen. The scorer also rejected three correct refusals to fly outside the yard because Gemma gave the yard dimensions in different words. Those refusals count as failures in the table.
 
 ## Keeping this page current
 
