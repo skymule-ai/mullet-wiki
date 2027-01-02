@@ -35,6 +35,13 @@ While a drone flies, the model waits: it sees a picture only after it has asked 
 - **The operator** chooses how much to be asked (every flight, a plan once, or only risky moves),
   approves what is asked and can stop all the drones without the model.
 
+## Which model sees the pictures?
+
+Muse, Qwen4 and Gemma 4 26B A4B run locally. Gemini is an optional external provider.
+Selecting it requires consent to send the conversation, including recent pictures, to Google.
+Use a new chat to keep previous turns private. A provider outage can interrupt a mission.
+The operator can still press Stop without waiting for the model.
+
 ## A second way in: MCP
 
 The diagram shows the chat, where the loop is ours. The same tools are also offered over the [Model Context Protocol](https://modelcontextprotocol.io/) (MCP), so that a program such as Claude Code can run the loop with its own model.
